@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8f2" />
+    <meta
+      name="description"
+      content="One place for good food, trusted local services, and plans worth looking forward to."
+    />
+    <title>Goodday — your neighborhood, made easy</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Goodday home">
+        <span class="brand-mark" aria-hidden="true">g</span>
+        <span>goodday<span class="brand-period">.</span></span>
+      </a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#explore">Explore</a>
+        <a class="nav-link" href="#how-it-works">How it works</a>
+      </nav>
+      <div class="topbar-actions">
+        <button class="location-button" id="location-button" type="button" aria-label="Change delivery location">
+          <span class="pin-icon" aria-hidden="true">⌖</span>
+          <span><small>Your neighborhood</small><strong>Brooklyn, NY</strong></span>
+          <span class="chevron" aria-hidden="true">⌄</span>
+        </button>
+        <button class="icon-button cart-button" id="cart-button" type="button" aria-label="Open your cart">
+          <span aria-hidden="true">♧</span>
+          <span class="cart-count" id="cart-count">0</span>
+        </button>
+        <button class="profile-button" id="profile-button" type="button">Sign in</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="explore">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-sparkle">✳</span> YOUR NEIGHBORHOOD, MADE EASY</div>
+          <h1>Good things,<br />all in <span>one place.</span></h1>
+          <p>From tonight’s dinner to next week’s plans — find the good stuff right around you.</p>
+          <div class="search-bar">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <label class="sr-only" for="search-input">Search food, services, and experiences</label>
+            <input id="search-input" type="search" placeholder="What are you looking for today?" autocomplete="off" />
+            <button id="search-button" type="button">Search</button>
+          </div>
+          <div class="popular-searches">
+            <span>Popular:</span>
+            <button type="button" data-search="coffee">Coffee</button>
+            <button type="button" data-search="massage">Massage</button>
+            <button type="button" data-search="brunch">Brunch</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-label="Illustration of food and flowers" role="img">
+          <div class="sun-disc"></div>
+          <div class="art-caption"><span class="caption-dot"></span> A little more local</div>
+          <div class="flower flower-one">✿</div>
+          <div class="flower flower-two">✿</div>
+          <div class="flower flower-three">✿</div>
+          <div class="art-leaf leaf-one"></div>
+          <div class="art-leaf leaf-two"></div>
+          <div class="art-leaf leaf-three"></div>
+          <div class="art-vase"></div>
+          <div class="art-plate"><span>good<br />food</span></div>
+          <div class="art-peach peach-one"></div>
+          <div class="art-peach peach-two"></div>
+          <div class="art-sparkle">✦</div>
+        </div>
+        <div class="hero-bottom">
+          <div><strong>Made for your kind of day</strong><span>Discover the best of your neighborhood</span></div>
+          <div class="hero-avatars" aria-label="Loved by your neighbors">
+            <span>J</span><span>M</span><span>A</span><b>+2k</b>
+          </div>
+        </div>
+      </section>
+
+      <section class="categories-section" aria-labelledby="category-title">
+        <div class="section-heading category-heading">
+          <div>
+            <span class="section-kicker">A LITTLE BIT OF EVERYTHING</span>
+            <h2 id="category-title">What are you in the mood for?</h2>
+          </div>
+          <a class="text-link" href="#listings">See everything <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="category-list" role="group" aria-label="Filter by category">
+          <button class="category-chip active" type="button" data-category="all"><span class="category-icon all-icon">✳</span> Everything</button>
+          <button class="category-chip" type="button" data-category="food"><span class="category-icon food-icon">♨</span> Food & drink</button>
+          <button class="category-chip" type="button" data-category="wellness"><span class="category-icon wellness-icon">✿</span> Wellness</button>
+          <button class="category-chip" type="button" data-category="home"><span class="category-icon home-icon">⌂</span> Home services</button>
+          <button class="category-chip" type="button" data-category="experiences"><span class="category-icon experiences-icon">✧</span> Experiences</button>
+          <button class="category-chip" type="button" data-category="appointments"><span class="category-icon appointments-icon">◷</span> Appointments</button>
+        </div>
+      </section>
+
+      <section class="listings-section" id="listings" aria-labelledby="listings-title">
+        <div class="section-heading listing-heading">
+          <div>
+            <span class="section-kicker" id="listing-kicker">HANDPICKED AROUND YOU</span>
+            <h2 id="listings-title">Local favorites, just for you</h2>
+          </div>
+          <button class="sort-button" id="sort-button" type="button">Recommended <span aria-hidden="true">⌄</span></button>
+        </div>
+        <div class="listing-grid" id="listing-grid" aria-live="polite"></div>
+        <div class="empty-state" id="empty-state" hidden>
+          <span aria-hidden="true">⌕</span>
+          <h3>No matches just yet</h3>
+          <p>Try another search or explore all the good things nearby.</p>
+          <button type="button" id="clear-filters">Show everything</button>
+        </div>
+      </section>
+
+      <section class="how-section" id="how-it-works">
+        <div class="how-copy">
+          <span class="section-kicker">GOOD THINGS ARE CLOSE</span>
+          <h2>Your neighborhood<br />has a lot to offer.</h2>
+          <p>Find independent spots, trusted pros, and lovely little experiences — all from one easy place.</p>
+          <a href="#listings" class="dark-link">Explore what’s nearby <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="how-steps">
+          <div class="step"><span class="step-number">01</span><span class="step-icon">⌕</span><div><h3>Find your thing</h3><p>Browse local favorites, services, and experiences.</p></div></div>
+          <div class="step"><span class="step-number">02</span><span class="step-icon">♡</span><div><h3>Make it yours</h3><p>Order a meal, book a time, or save a new favorite.</p></div></div>
+          <div class="step"><span class="step-number">03</span><span class="step-icon">✳</span><div><h3>Enjoy the good stuff</h3><p>More time for you, with the best of your neighborhood.</p></div></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true">g</span><span>goodday<span class="brand-period">.</span></span></a>
+      <span>Good things happen close to home.</span>
+      <span>© 2025 Goodday</span>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog class="booking-dialog" id="booking-dialog" aria-labelledby="dialog-title">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close dialog">×</button></form>
+      <div class="dialog-icon" id="dialog-icon">✳</div>
+      <span class="section-kicker" id="dialog-kicker">MAKE IT A GOOD DAY</span>
+      <h2 id="dialog-title">Book your spot</h2>
+      <p class="dialog-description" id="dialog-description"></p>
+      <form id="booking-form">
+        <label for="booking-date">Choose a date</label>
+        <input id="booking-date" name="date" type="date" required />
+        <label for="booking-time">Choose a time</label>
+        <select id="booking-time" name="time" required>
+          <option value="">Select a time</option>
+          <option>10:00 AM</option><option>11:30 AM</option><option>1:00 PM</option>
+          <option>2:30 PM</option><option>4:00 PM</option><option>5:30 PM</option>
+        </select>
+        <button class="dialog-submit" type="submit">Confirm booking <span aria-hidden="true">↗</span></button>
+      </form>
+    </dialog>
+
+    <dialog class="cart-dialog" id="cart-dialog" aria-labelledby="cart-title">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close cart">×</button></form>
+      <span class="section-kicker">YOUR GOOD STUFF</span>
+      <h2 id="cart-title">Your basket</h2>
+      <div id="cart-items" class="cart-items"></div>
+      <div class="cart-total" id="cart-total"></div>
+      <button class="dialog-submit" id="checkout-button" type="button">Continue to checkout <span aria-hidden="true">↗</span></button>
+    </dialog>
+  </body>
+</html>
