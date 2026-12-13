@@ -35,5 +35,6 @@ The app includes an optional Supabase-backed admin at `admin.html`.
 6. Add them to `supabase-config.js`.
 7. Deploy the repository to a static host such as GitHub Pages or Netlify.
 8. Open `/admin.html`, sign in, and manage listings. Public visitors see active listings immediately.
+9. To enable admin image uploads, create a public Storage bucket named `listing-images`, then run `supabase/storage-policies.sql`. In the listing editor, choose an image file up to 5 MB; saving uploads it and updates the listing URL.
 
 The browser configuration is public by design. Supabase RLS policies control writes: only signed-in users can manage listings, while visitors can read active listings and submit orders/bookings. Before accepting real payments or public business use, add stronger admin authorization, server-side validation, and a payment provider.

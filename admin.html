@@ -53,6 +53,7 @@
         <label>Price<input name="price" type="number" min="0" step="0.01" required /></label>
         <label>Price label<input name="price_label" required /></label>
         <label>Action<input name="action" required /></label>
+        <label>Upload image<input name="image_upload" type="file" accept="image/*" /></label>
         <label>Image path<input name="image" required /></label>
         <label>Image alt text<input name="image_alt" required /></label>
         <label>Rating<input name="rating" type="number" min="0" max="5" step="0.1" required /></label>
@@ -60,6 +61,7 @@
         <label>Sort order<input name="sort_order" type="number" min="0" step="1" required /></label>
         <label class="admin-check"><input name="is_active" type="checkbox" checked /> Active and visible</label>
         <button class="dialog-submit" type="submit">Save listing</button>
+        <p id="listing-message" class="admin-message" role="status" aria-live="polite"></p>
       </form>
     </dialog>
 

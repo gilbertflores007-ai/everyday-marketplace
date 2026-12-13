@@ -79,6 +79,14 @@
       this.url = url.replace(/\/+$/, "");
       this.key = key;
       this.listeners = new Set();
+      this.storage = {
+        from: (bucket) => ({
+          upload: (path, file) => this.uploadStorageObject(bucket, path, file),
+          getPublicUrl: (path) => ({
+            data: { publicUrl: this.publicStorageUrl(bucket, path) },
+          }),
+        }),
+      };
       this.auth = {
         getSession: () => this.getSession(),
         onAuthStateChange: (callback) => {
@@ -211,6 +219,35 @@
       const result = await this.parseResponse(response);
       if (!response.ok) throw result;
       return result;
+    }
+
+    async uploadStorageObject(bucket, path, file) {
+      try {
+        const { data: { session } } = await this.getSession();
+        const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+        const response = await fetch(
+          `${this.url}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`,
+          {
+            method: "POST",
+            headers: {
+              apikey: this.key,
+              Authorization: `Bearer ${session?.access_token || this.key}`,
+              "Content-Type": file.type || "application/octet-stream",
+            },
+            body: file,
+          },
+        );
+        const result = await this.parseResponse(response);
+        if (!response.ok) return { data: null, error: result };
+        return { data: result, error: null };
+      } catch (error) {
+        return { data: null, error };
+      }
+    }
+
+    publicStorageUrl(bucket, path) {
+      const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+      return `${this.url}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodedPath}`;
     }
   }
 

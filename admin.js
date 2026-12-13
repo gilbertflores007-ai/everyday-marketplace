@@ -8,6 +8,7 @@ const authMessage = document.querySelector("#auth-message");
 const listingsContainer = document.querySelector("#admin-listings");
 const listingDialog = document.querySelector("#listing-dialog");
 const listingForm = document.querySelector("#listing-form");
+const listingMessage = document.querySelector("#listing-message");
 
 async function loadSession() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -77,6 +78,7 @@ document.querySelector("#new-listing-button").addEventListener("click", () => op
 
 function openListing(item = null) {
   listingForm.reset();
+  listingMessage.textContent = "";
   document.querySelector("#listing-dialog-title").textContent = item ? "Edit listing" : "Add listing";
   const values = item || {
     id: "", name: "", category: "food", category_label: "", badge: "",
@@ -96,15 +98,44 @@ function openListing(item = null) {
 listingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!supabase) return;
-  const data = Object.fromEntries(new FormData(listingForm));
+  const formData = new FormData(listingForm);
+  const imageFile = formData.get("image_upload");
+  const data = Object.fromEntries(formData);
+  delete data.image_upload;
   data.price = Number(data.price);
   data.rating = Number(data.rating);
   data.reviews = Number(data.reviews);
   data.sort_order = Number(data.sort_order);
   data.is_active = listingForm.elements.is_active.checked;
   if (!data.id) data.id = data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const submitButton = listingForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  listingMessage.textContent = "Saving listing...";
+  if (imageFile instanceof File && imageFile.size > 0) {
+    if (!imageFile.type.startsWith("image/")) {
+      listingMessage.textContent = "Choose an image file.";
+      submitButton.disabled = false;
+      return;
+    }
+    if (imageFile.size > 5 * 1024 * 1024) {
+      listingMessage.textContent = "Image must be 5 MB or smaller.";
+      submitButton.disabled = false;
+      return;
+    }
+    const safeName = imageFile.name.replace(/[^\w.-]/g, "-");
+    const imagePath = `${data.id}/${Date.now()}-${safeName}`;
+    const storage = supabase.storage.from("listing-images");
+    const { error: uploadError } = await storage.upload(imagePath, imageFile);
+    if (uploadError) {
+      listingMessage.textContent = uploadError.message || "Image upload failed.";
+      submitButton.disabled = false;
+      return;
+    }
+    data.image = storage.getPublicUrl(imagePath).data.publicUrl;
+  }
   const { error } = await supabase.from("listings").upsert(data);
-  if (error) alert(error.message);
+  submitButton.disabled = false;
+  if (error) listingMessage.textContent = error.message;
   else {
     listingDialog.close();
     loadListings();
