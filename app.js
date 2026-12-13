@@ -1,4 +1,4 @@
-const listings = [
+const fallbackListings = [
   {
     id: "juniper-table",
     name: "Juniper Table",
@@ -120,6 +120,12 @@ const listings = [
     imageAlt: "A welcoming neighborhood barbershop",
   },
 ];
+let listings = [...fallbackListings];
+
+const supabaseConfig = window.GOODDAY_SUPABASE;
+const supabase = supabaseConfig?.url && supabaseConfig?.anonKey
+  ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey)
+  : null;
 
 const listingGrid = document.querySelector("#listing-grid");
 const searchInput = document.querySelector("#search-input");
@@ -214,7 +220,40 @@ categoryButtons.forEach((button) => {
   button.addEventListener("click", () => {
     activeCategory = button.dataset.category;
     categoryButtons.forEach((chip) => chip.classList.toggle("active", chip === button));
-    renderListings();
+    async function loadListings() {
+      if (!supabase) {
+        listings = [...fallbackListings];
+        renderListings();
+        return;
+      }
+      const { data, error } = await supabase
+        .from("listings")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+      if (error) {
+        listings = [...fallbackListings];
+      } else if (data) {
+        listings = data.map((item) => ({
+          id: item.id,
+          name: item.name,
+          category: item.category,
+          categoryLabel: item.category_label,
+          badge: item.badge,
+          rating: String(item.rating),
+          reviews: String(item.reviews),
+          description: item.description,
+          price: Number(item.price),
+          priceLabel: item.price_label,
+          action: item.action,
+          image: item.image,
+          imageAlt: item.image_alt,
+        }));
+      }
+      renderListings();
+    }
+
+    loadListings();
   });
 });
 
@@ -272,6 +311,15 @@ bookingForm.addEventListener("submit", (event) => {
   const formData = new FormData(bookingForm);
   const listing = listings.find((item) => item.id === bookingForm.dataset.listing);
   bookingDialog.close();
+  if (supabase) {
+    supabase.from("bookings").insert({
+      listing_id: listing.id,
+      booking_date: formData.get("date"),
+      booking_time: formData.get("time"),
+    }).then(({ error }) => {
+      if (error) showToast("Booking saved locally; live sync failed");
+    });
+  }
   showToast(`You're booked at ${listing.name} for ${formData.get("date")} at ${formData.get("time")}`);
   bookingForm.reset();
 });
@@ -292,6 +340,18 @@ document.querySelector("#cart-items").addEventListener("click", (event) => {
 });
 document.querySelector("#checkout-button").addEventListener("click", () => {
   if (cart.size === 0) return;
+  if (supabase) {
+    const items = [...cart.values()].map(({ listing, quantity }) => ({
+      id: listing.id,
+      name: listing.name,
+      price: listing.price,
+      quantity,
+    }));
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    supabase.from("orders").insert({ items, subtotal }).then(({ error }) => {
+      if (error) showToast("Checkout could not be synced to the server");
+    });
+  }
   cart.clear();
   updateCartCount();
   cartDialog.close();
