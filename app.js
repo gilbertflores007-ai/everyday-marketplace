@@ -124,7 +124,8 @@ let listings = [...fallbackListings];
 
 const supabaseConfig = window.GOODDAY_SUPABASE;
 const supabase = supabaseConfig?.url && supabaseConfig?.anonKey
-  ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey)
+  && window.gooddaySupabase?.createClient
+  ? window.gooddaySupabase.createClient(supabaseConfig.url, supabaseConfig.anonKey)
   : null;
 
 const listingGrid = document.querySelector("#listing-grid");

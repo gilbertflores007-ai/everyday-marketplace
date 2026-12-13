@@ -1,7 +1,5 @@
 const config = window.GOODDAY_SUPABASE;
-const supabase = config.url && config.anonKey
-  ? window.supabase.createClient(config.url, config.anonKey)
-  : null;
+let supabase = null;
 
 const authPanel = document.querySelector("#auth-panel");
 const adminPanel = document.querySelector("#admin-panel");
@@ -12,13 +10,26 @@ const listingDialog = document.querySelector("#listing-dialog");
 const listingForm = document.querySelector("#listing-form");
 
 async function loadSession() {
-  if (!supabase) {
-    authMessage.textContent = "Add your Supabase URL and anon key in supabase-config.js.";
-    return;
-  }
   const { data: { session } } = await supabase.auth.getSession();
   showSession(session);
   supabase.auth.onAuthStateChange((_event, nextSession) => showSession(nextSession));
+}
+
+async function initialize() {
+  try {
+    if (!config?.url || !config?.anonKey) {
+      throw new Error("Supabase URL or publishable key is missing from supabase-config.js.");
+    }
+    if (!window.gooddaySupabase?.createClient) {
+      throw new Error("The local Supabase client did not load. Refresh the page and try again.");
+    }
+    supabase = window.gooddaySupabase.createClient(config.url, config.anonKey);
+    await loadSession();
+  } catch (error) {
+    authPanel.hidden = false;
+    authMessage.textContent = error.message;
+    document.querySelector("#auth-form button[type=submit]").disabled = true;
+  }
 }
 
 function showSession(session) {
@@ -51,6 +62,7 @@ async function loadListings() {
 
 document.querySelector("#auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!supabase) return;
   authMessage.textContent = "Signing in...";
   const { error } = await supabase.auth.signInWithPassword({
     email: document.querySelector("#auth-email").value,
@@ -59,7 +71,7 @@ document.querySelector("#auth-form").addEventListener("submit", async (event) =>
   authMessage.textContent = error ? error.message : "";
 });
 
-signOutButton.addEventListener("click", () => supabase.auth.signOut());
+signOutButton.addEventListener("click", () => supabase?.auth.signOut());
 
 document.querySelector("#new-listing-button").addEventListener("click", () => openListing());
 
@@ -83,6 +95,7 @@ function openListing(item = null) {
 
 listingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!supabase) return;
   const data = Object.fromEntries(new FormData(listingForm));
   data.price = Number(data.price);
   data.rating = Number(data.rating);
@@ -99,6 +112,7 @@ listingForm.addEventListener("submit", async (event) => {
 });
 
 listingsContainer.addEventListener("click", async (event) => {
+  if (!supabase) return;
   const editButton = event.target.closest("[data-edit]");
   if (editButton) {
     const { data } = await supabase.from("listings").select("*").eq("id", editButton.dataset.edit).single();
@@ -112,4 +126,4 @@ listingsContainer.addEventListener("click", async (event) => {
   }
 });
 
-loadSession();
+initialize();
