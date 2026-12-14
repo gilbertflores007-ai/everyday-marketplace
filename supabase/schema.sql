@@ -55,22 +55,134 @@ using (true)
 with check (true);
 
 drop policy if exists "Anyone can create orders" on public.orders;
-create policy "Anyone can create orders"
-on public.orders for insert
-to anon, authenticated
-with check (true);
-
 drop policy if exists "Anyone can create bookings" on public.bookings;
-create policy "Anyone can create bookings"
-on public.bookings for insert
-to anon, authenticated
-with check (true);
+
+create index if not exists bookings_slot_lookup
+on public.bookings (listing_id, booking_date, booking_time)
+where status <> 'cancelled';
 
 drop policy if exists "Signed-in users can read operations" on public.orders;
 create policy "Signed-in users can read operations"
 on public.orders for select
 to authenticated
 using (true);
+
+create or replace function public.create_order(p_items jsonb, p_customer_email text)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_item jsonb;
+  v_listing public.listings%rowtype;
+  v_quantity integer;
+  v_items jsonb := '[]'::jsonb;
+  v_subtotal numeric(10,2) := 0;
+  v_order_id bigint;
+begin
+  if p_customer_email is null or pg_catalog.btrim(p_customer_email) = '' then
+    raise exception 'An email address is required';
+  end if;
+  if pg_catalog.jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'The basket must be a list of items';
+  end if;
+  if pg_catalog.jsonb_array_length(p_items) = 0 then
+    raise exception 'The basket is empty';
+  end if;
+
+  for v_item in select value from pg_catalog.jsonb_array_elements(p_items)
+  loop
+    if pg_catalog.jsonb_typeof(v_item -> 'quantity') is distinct from 'number'
+      or (v_item ->> 'quantity') !~ '^[1-9][0-9]*$' then
+      raise exception 'Each item must have a positive whole-number quantity';
+    end if;
+    v_quantity := (v_item ->> 'quantity')::integer;
+    select * into v_listing
+    from public.listings
+    where id = v_item ->> 'id'
+      and category = 'food'
+      and is_active;
+    if not found then
+      raise exception 'A basket item is no longer available';
+    end if;
+
+    v_items := v_items || pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+      'id', v_listing.id,
+      'name', v_listing.name,
+      'price', v_listing.price,
+      'price_label', v_listing.price_label,
+      'quantity', v_quantity
+    ));
+    v_subtotal := v_subtotal + (v_listing.price * v_quantity);
+  end loop;
+
+  insert into public.orders (customer_email, items, subtotal)
+  values (pg_catalog.lower(pg_catalog.btrim(p_customer_email)), v_items, v_subtotal)
+  returning id into v_order_id;
+  return v_order_id;
+end;
+$$;
+
+create or replace function public.create_booking(
+  p_listing_id text,
+  p_booking_date date,
+  p_booking_time text,
+  p_customer_email text
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_booking_id bigint;
+  v_slot_key text;
+begin
+  if p_customer_email is null or pg_catalog.btrim(p_customer_email) = '' then
+    raise exception 'An email address is required';
+  end if;
+  if p_booking_date is null or p_booking_date < current_date then
+    raise exception 'Choose a future date';
+  end if;
+  if p_booking_time is null or pg_catalog.btrim(p_booking_time) = '' then
+    raise exception 'Choose a time';
+  end if;
+  if not exists (
+    select 1 from public.listings
+    where id = p_listing_id and is_active
+  ) then
+    raise exception 'This listing is no longer available';
+  end if;
+
+  v_slot_key := p_listing_id || ':' || p_booking_date::text || ':' || p_booking_time;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_slot_key, 0));
+  if exists (
+    select 1 from public.bookings
+    where listing_id = p_listing_id
+      and booking_date = p_booking_date
+      and booking_time = p_booking_time
+      and status <> 'cancelled'
+  ) then
+    raise exception 'That time slot is no longer available';
+  end if;
+
+  insert into public.bookings (listing_id, booking_date, booking_time, customer_email)
+  values (
+    p_listing_id,
+    p_booking_date,
+    p_booking_time,
+    pg_catalog.lower(pg_catalog.btrim(p_customer_email))
+  )
+  returning id into v_booking_id;
+  return v_booking_id;
+end;
+$$;
+
+revoke all on function public.create_order(jsonb, text) from public;
+revoke all on function public.create_booking(text, date, text, text) from public;
+grant execute on function public.create_order(jsonb, text) to anon, authenticated;
+grant execute on function public.create_booking(text, date, text, text) to anon, authenticated;
 
 drop policy if exists "Signed-in users can read bookings" on public.bookings;
 create policy "Signed-in users can read bookings"

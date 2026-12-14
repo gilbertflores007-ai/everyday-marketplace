@@ -108,6 +108,18 @@
       return new RestQuery(this, table);
     }
 
+    async rpc(functionName, parameters) {
+      try {
+        const data = await this.request(`/rest/v1/rpc/${encodeURIComponent(functionName)}`, {
+          method: "POST",
+          body: parameters,
+        });
+        return { data, error: null };
+      } catch (error) {
+        return { data: null, error };
+      }
+    }
+
     readStoredSession() {
       try {
         const stored = localStorage.getItem(sessionKey);

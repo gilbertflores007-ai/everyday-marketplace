@@ -157,9 +157,12 @@ dialog::backdrop { background: #1d281d80; backdrop-filter: blur(3px); }
 .dialog-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 17px; border-radius: 10px; background: #eff3e7; color: #668056; font-size: 20px; }
 .booking-dialog h2, .cart-dialog h2 { margin: 0 0 8px; font-size: 25px; letter-spacing: -1px; }
 .dialog-description { margin-bottom: 22px; color: #828b7d; font-size: 12px; line-height: 1.6; }
-#booking-form { display: grid; gap: 9px; }
-#booking-form label { margin-top: 7px; font-size: 10px; font-weight: 700; }
-#booking-form input, #booking-form select { width: 100%; height: 42px; border: 1px solid #e2e6dd; border-radius: 6px; padding: 0 11px; background: white; color: #586351; font-size: 11px; }
+#booking-form, #checkout-form { display: grid; gap: 9px; }
+#booking-form label, #checkout-form label { margin-top: 7px; font-size: 10px; font-weight: 700; }
+#booking-form input, #booking-form select, #checkout-form input { width: 100%; height: 42px; border: 1px solid #e2e6dd; border-radius: 6px; padding: 0 11px; background: white; color: #586351; font-size: 11px; }
+.form-message { margin: 0; color: #9a4939; font-size: 11px; line-height: 1.5; }
+.form-message:empty { display: none; }
+#checkout-form .dialog-submit { margin-top: 3px; }
 .dialog-submit { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 13px 15px; border: 0; border-radius: 6px; background: var(--green); color: white; font-size: 11px; font-weight: 700; cursor: pointer; }
 .cart-items { display: grid; gap: 12px; max-height: 270px; overflow: auto; margin: 20px 0; }
 .cart-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 11px; }

@@ -217,44 +217,46 @@ function renderCart() {
   checkoutButton.style.opacity = "1";
 }
 
+async function loadListings() {
+  if (!supabase) {
+    listings = [...fallbackListings];
+    renderListings();
+    return;
+  }
+  const { data, error } = await supabase
+    .from("listings")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  if (error) {
+    console.error("Could not load listings:", error);
+    listings = [...fallbackListings];
+    showToast("Showing sample listings because live listings could not be loaded");
+  } else if (data) {
+    listings = data.map((item) => ({
+      id: item.id,
+      name: item.name,
+      category: item.category,
+      categoryLabel: item.category_label,
+      badge: item.badge,
+      rating: String(item.rating),
+      reviews: String(item.reviews),
+      description: item.description,
+      price: Number(item.price),
+      priceLabel: item.price_label,
+      action: item.action,
+      image: item.image,
+      imageAlt: item.image_alt,
+    }));
+  }
+  renderListings();
+}
+
 categoryButtons.forEach((button) => {
   button.addEventListener("click", () => {
     activeCategory = button.dataset.category;
     categoryButtons.forEach((chip) => chip.classList.toggle("active", chip === button));
-    async function loadListings() {
-      if (!supabase) {
-        listings = [...fallbackListings];
-        renderListings();
-        return;
-      }
-      const { data, error } = await supabase
-        .from("listings")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true });
-      if (error) {
-        listings = [...fallbackListings];
-      } else if (data) {
-        listings = data.map((item) => ({
-          id: item.id,
-          name: item.name,
-          category: item.category,
-          categoryLabel: item.category_label,
-          badge: item.badge,
-          rating: String(item.rating),
-          reviews: String(item.reviews),
-          description: item.description,
-          price: Number(item.price),
-          priceLabel: item.price_label,
-          action: item.action,
-          image: item.image,
-          imageAlt: item.image_alt,
-        }));
-      }
-      renderListings();
-    }
-
-    loadListings();
+    renderListings();
   });
 });
 
@@ -295,6 +297,7 @@ listingGrid.addEventListener("click", (event) => {
   const actionButton = event.target.closest("[data-action]");
   if (!actionButton) return;
   const listing = listings.find((item) => item.id === actionButton.dataset.action);
+  if (!listing) return;
   if (listing.category === "food") {
     addToCart(listing);
     return;
@@ -304,28 +307,50 @@ listingGrid.addEventListener("click", (event) => {
   document.querySelector("#dialog-description").textContent = `${listing.name} · ${listing.priceLabel}. Choose a date and time that works for you.`;
   document.querySelector("#dialog-icon").textContent = listing.category === "wellness" ? "✿" : listing.category === "home" ? "⌂" : "✧";
   bookingForm.dataset.listing = listing.id;
+  document.querySelector("#booking-message").textContent = "";
   bookingDialog.showModal();
 });
 
-bookingForm.addEventListener("submit", (event) => {
+bookingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const formData = new FormData(bookingForm);
-  const listing = listings.find((item) => item.id === bookingForm.dataset.listing);
-  bookingDialog.close();
-  if (supabase) {
-    supabase.from("bookings").insert({
-      listing_id: listing.id,
-      booking_date: formData.get("date"),
-      booking_time: formData.get("time"),
-    }).then(({ error }) => {
-      if (error) showToast("Booking saved locally; live sync failed");
-    });
+  const message = document.querySelector("#booking-message");
+  const submitButton = bookingForm.querySelector('button[type="submit"]');
+  if (!supabase) {
+    message.textContent = "Live requests need Supabase configured and the latest supabase/schema.sql applied.";
+    return;
   }
-  showToast(`You're booked at ${listing.name} for ${formData.get("date")} at ${formData.get("time")}`);
-  bookingForm.reset();
+  const formData = new FormData(bookingForm);
+  submitButton.disabled = true;
+  message.textContent = "Sending your booking request...";
+  try {
+    const { error } = await supabase.rpc("create_booking", {
+      p_listing_id: bookingForm.dataset.listing,
+      p_booking_date: formData.get("date"),
+      p_booking_time: formData.get("time"),
+      p_customer_email: formData.get("email"),
+    });
+    if (error) {
+      console.error("Could not create booking:", error);
+      message.textContent = error.message.includes("no longer available")
+        ? "That time slot is no longer available. Please choose another time."
+        : "Could not save your request. Check the Supabase connection and schema, then try again.";
+      return;
+    }
+    const listing = listings.find((item) => item.id === bookingForm.dataset.listing);
+    bookingDialog.close();
+    bookingForm.reset();
+    dateInput.value = localToday;
+    showToast(`Booking request sent for ${listing?.name || "the business"}. The business will confirm by email.`);
+  } catch (error) {
+    console.error("Could not create booking:", error);
+    message.textContent = "Could not reach the server. Check your connection and try again.";
+  } finally {
+    submitButton.disabled = false;
+  }
 });
 
 document.querySelector("#cart-button").addEventListener("click", () => {
+  document.querySelector("#checkout-message").textContent = "";
   renderCart();
   cartDialog.showModal();
 });
@@ -339,24 +364,44 @@ document.querySelector("#cart-items").addEventListener("click", (event) => {
   updateCartCount();
   renderCart();
 });
-document.querySelector("#checkout-button").addEventListener("click", () => {
+const checkoutForm = document.querySelector("#checkout-form");
+checkoutForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
   if (cart.size === 0) return;
-  if (supabase) {
-    const items = [...cart.values()].map(({ listing, quantity }) => ({
-      id: listing.id,
-      name: listing.name,
-      price: listing.price,
-      quantity,
-    }));
-    const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    supabase.from("orders").insert({ items, subtotal }).then(({ error }) => {
-      if (error) showToast("Checkout could not be synced to the server");
-    });
+  const message = document.querySelector("#checkout-message");
+  const submitButton = document.querySelector("#checkout-button");
+  if (!supabase) {
+    message.textContent = "Live requests need Supabase configured and the latest supabase/schema.sql applied.";
+    return;
   }
-  cart.clear();
-  updateCartCount();
-  cartDialog.close();
-  showToast("Checkout is ready to connect to your payment provider");
+  const items = [...cart.values()].map(({ listing, quantity }) => ({
+    id: listing.id,
+    quantity,
+  }));
+  const formData = new FormData(checkoutForm);
+  submitButton.disabled = true;
+  message.textContent = "Sending your order request...";
+  try {
+    const { error } = await supabase.rpc("create_order", {
+      p_items: items,
+      p_customer_email: formData.get("email"),
+    });
+    if (error) {
+      console.error("Could not create order:", error);
+      message.textContent = "Could not save your request. Check the Supabase connection and schema, then try again.";
+      return;
+    }
+    cart.clear();
+    checkoutForm.reset();
+    updateCartCount();
+    cartDialog.close();
+    showToast("Order request sent. The local business will follow up by email.");
+  } catch (error) {
+    console.error("Could not create order:", error);
+    message.textContent = "Could not reach the server. Check your connection and try again.";
+  } finally {
+    submitButton.disabled = false;
+  }
 });
 document.querySelector("#clear-filters").addEventListener("click", () => {
   activeCategory = "all";
@@ -378,3 +423,4 @@ dateInput.min = localToday;
 dateInput.value = localToday;
 
 renderListings();
+loadListings();
