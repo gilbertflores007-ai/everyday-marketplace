@@ -21,7 +21,7 @@ Then visit `http://localhost:8000`.
 
 ## Orders and bookings
 
-With Supabase configured, visitors can submit food order requests and request a listing time using their email address. Requests are saved with a pending status; only one non-cancelled booking can reserve a listing's date and time. The business must follow up manually. The app does not send email notifications, collect payments, or confirm requests automatically.
+With Supabase configured, visitors can submit food order requests and request a listing time using their email address. Requests are saved with a pending status; only one non-cancelled booking can reserve a listing's date and time, and past times are unavailable in Calasiao time (Asia/Manila). The business must follow up manually. The app does not send email notifications, collect payments, or confirm requests automatically.
 
 ## Production integrations
 

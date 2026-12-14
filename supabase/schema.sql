@@ -138,15 +138,27 @@ as $$
 declare
   v_booking_id bigint;
   v_slot_key text;
+  v_manila_now timestamp without time zone;
+  v_slot_time time;
 begin
+  v_manila_now := pg_catalog.timezone('Asia/Manila', pg_catalog.now());
   if p_customer_email is null or pg_catalog.btrim(p_customer_email) = '' then
     raise exception 'An email address is required';
   end if;
-  if p_booking_date is null or p_booking_date < current_date then
+  if p_booking_date is null or p_booking_date < v_manila_now::date then
     raise exception 'Choose a future date';
   end if;
-  if p_booking_time is null or pg_catalog.btrim(p_booking_time) = '' then
-    raise exception 'Choose a time';
+  case p_booking_time
+    when '10:00 AM' then v_slot_time := time '10:00';
+    when '11:30 AM' then v_slot_time := time '11:30';
+    when '1:00 PM' then v_slot_time := time '13:00';
+    when '2:30 PM' then v_slot_time := time '14:30';
+    when '4:00 PM' then v_slot_time := time '16:00';
+    when '5:30 PM' then v_slot_time := time '17:30';
+    else raise exception 'Choose a valid available time';
+  end case;
+  if p_booking_date = v_manila_now::date and v_slot_time <= v_manila_now::time then
+    raise exception 'Choose a future time';
   end if;
   if not exists (
     select 1 from public.listings

@@ -308,11 +308,14 @@ listingGrid.addEventListener("click", (event) => {
   document.querySelector("#dialog-icon").textContent = listing.category === "wellness" ? "✿" : listing.category === "home" ? "⌂" : "✧";
   bookingForm.dataset.listing = listing.id;
   document.querySelector("#booking-message").textContent = "";
+  updateBookingTimes();
   bookingDialog.showModal();
 });
 
 bookingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  updateBookingTimes();
+  if (!bookingForm.reportValidity()) return;
   const message = document.querySelector("#booking-message");
   const submitButton = bookingForm.querySelector('button[type="submit"]');
   if (!supabase) {
@@ -331,15 +334,20 @@ bookingForm.addEventListener("submit", async (event) => {
     });
     if (error) {
       console.error("Could not create booking:", error);
-      message.textContent = error.message.includes("no longer available")
-        ? "That time slot is no longer available. Please choose another time."
-        : "Could not save your request. Check the Supabase connection and schema, then try again.";
+      if (error.message.includes("no longer available")) {
+        message.textContent = "That time slot is no longer available. Please choose another time.";
+      } else if (error.message.includes("future time")) {
+        message.textContent = "Choose a time later than now.";
+      } else {
+        message.textContent = "Could not save your request. Check the Supabase connection and schema, then try again.";
+      }
       return;
     }
     const listing = listings.find((item) => item.id === bookingForm.dataset.listing);
     bookingDialog.close();
     bookingForm.reset();
-    dateInput.value = localToday;
+    dateInput.value = getManilaNow().date;
+    updateBookingTimes();
     showToast(`Booking request sent for ${listing?.name || "the business"}. The business will confirm by email.`);
   } catch (error) {
     console.error("Could not create booking:", error);
@@ -417,10 +425,45 @@ document.querySelector("#location-button").addEventListener("click", () => showT
 document.querySelector("#sort-button").addEventListener("click", () => showToast("Showing our neighborhood recommendations"));
 
 const dateInput = document.querySelector("#booking-date");
-const today = new Date();
-const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-dateInput.min = localToday;
-dateInput.value = localToday;
+const timeInput = document.querySelector("#booking-time");
+
+function getManilaNow() {
+  const now = new Date();
+  const dateParts = Object.fromEntries(new Intl.DateTimeFormat("en", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now).map(({ type, value }) => [type, value]));
+  const timeParts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now).map(({ type, value }) => [type, value]));
+  return {
+    date: `${dateParts.year}-${dateParts.month}-${dateParts.day}`,
+    minutes: Number(timeParts.hour) * 60 + Number(timeParts.minute),
+  };
+}
+
+function updateBookingTimes() {
+  const manilaNow = getManilaNow();
+  timeInput.querySelectorAll("option").forEach((option) => {
+    if (!option.value) return;
+    const [clock, period] = option.value.split(" ");
+    const [hour, minute] = clock.split(":").map(Number);
+    const hour24 = (hour % 12) + (period === "PM" ? 12 : 0);
+    option.disabled = dateInput.value === manilaNow.date
+      && hour24 * 60 + minute <= manilaNow.minutes;
+  });
+  if (timeInput.selectedOptions[0]?.disabled) timeInput.value = "";
+}
+
+dateInput.min = getManilaNow().date;
+dateInput.value = dateInput.min;
+dateInput.addEventListener("change", updateBookingTimes);
+updateBookingTimes();
 
 renderListings();
 loadListings();
