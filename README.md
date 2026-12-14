@@ -19,16 +19,20 @@ Then visit `http://localhost:8000`.
 - Date and time booking dialog for services and experiences
 - Save/favorite controls and responsive layouts
 
+## Orders and bookings
+
+With Supabase configured, visitors can submit food order requests and request a listing time using their email address. Requests are saved with a pending status; only one non-cancelled booking can reserve a listing's date and time. The business must follow up manually. The app does not send email notifications, collect payments, or confirm requests automatically.
+
 ## Production integrations
 
-The demo keeps its data in the browser and does not process real payments or bookings. A production launch should connect authentication, a listings and availability API, order/booking persistence, and a payment provider.
+Before launch, add business-side order and booking management, customer notifications, stronger admin authorization, and a payment provider if needed. The browser configuration is public by design; Supabase RLS controls database access.
 
 ## Live admin setup
 
 The app includes an optional Supabase-backed admin at `admin.html`.
 
 1. Create a Supabase project.
-2. In the Supabase SQL editor, run `supabase/schema.sql`, then `supabase/seed.sql`.
+2. In the Supabase SQL editor, run `supabase/schema.sql`, then `supabase/seed.sql`. If the project already has the earlier schema, re-run `supabase/schema.sql` to install the order and booking request functions.
 3. Open **Authentication -> Providers -> Email** and enable email/password sign-in.
 4. Create an authorized admin account under **Authentication -> Users -> Add user**.
 5. Copy the project URL and publishable/anon key from **Project Settings -> API**.
@@ -37,4 +41,4 @@ The app includes an optional Supabase-backed admin at `admin.html`.
 8. Open `/admin.html`, sign in, and manage listings. Public visitors see active listings immediately.
 9. To enable admin image uploads, create a public Storage bucket named `listing-images`, then run `supabase/storage-policies.sql`. In the listing editor, choose an image file up to 5 MB; saving uploads it and updates the listing URL.
 
-The browser configuration is public by design. Supabase RLS policies control writes: only signed-in users can manage listings, while visitors can read active listings and submit orders/bookings. Before accepting real payments or public business use, add stronger admin authorization, server-side validation, and a payment provider.
+Supabase RLS policies control writes: only signed-in users can manage listings, while visitors can read active listings and create requests through validated database functions. Cancel a booking in Supabase by setting its status to `cancelled` to release its time slot.

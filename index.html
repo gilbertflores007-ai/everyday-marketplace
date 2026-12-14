@@ -153,7 +153,10 @@
           <option>10:00 AM</option><option>11:30 AM</option><option>1:00 PM</option>
           <option>2:30 PM</option><option>4:00 PM</option><option>5:30 PM</option>
         </select>
-        <button class="dialog-submit" type="submit">Confirm booking <span aria-hidden="true">↗</span></button>
+        <label for="booking-email">Your email</label>
+        <input id="booking-email" name="email" type="email" autocomplete="email" required />
+        <p class="form-message" id="booking-message" role="status" aria-live="polite"></p>
+        <button class="dialog-submit" type="submit">Request booking <span aria-hidden="true">↗</span></button>
       </form>
     </dialog>
 
@@ -161,9 +164,15 @@
       <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close cart">×</button></form>
       <span class="section-kicker">YOUR GOOD STUFF</span>
       <h2 id="cart-title">Your basket</h2>
+      <p class="dialog-description">Send an order request to the local business. No payment is collected here.</p>
       <div id="cart-items" class="cart-items"></div>
       <div class="cart-total" id="cart-total"></div>
-      <button class="dialog-submit" id="checkout-button" type="button">Continue to checkout <span aria-hidden="true">↗</span></button>
+      <form id="checkout-form">
+        <label for="checkout-email">Your email</label>
+        <input id="checkout-email" name="email" type="email" autocomplete="email" required />
+        <p class="form-message" id="checkout-message" role="status" aria-live="polite"></p>
+        <button class="dialog-submit" id="checkout-button" type="submit">Send order request <span aria-hidden="true">↗</span></button>
+      </form>
     </dialog>
   </body>
 </html>
